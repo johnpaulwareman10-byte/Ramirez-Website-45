@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\GalleryController;
+use App\Models\User;
+use App\Models\Gallery;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -9,24 +11,29 @@ use Illuminate\Support\Facades\Route;
 | Public Routes
 |--------------------------------------------------------------------------
 */
+
 Route::get('/', function () {
     return view('welcome');
-});
+})->name('home');
 
-// The Gallery landing page (visible to everyone)
+// Gallery Index remains public so family can view without logging in
 Route::get('/gallery', [GalleryController::class, 'index'])->name('gallery.index');
 
 
 /*
 |--------------------------------------------------------------------------
-| Authenticated Routes (Requires Login)
+| Authenticated & Verified Routes
 |--------------------------------------------------------------------------
 */
+
 Route::middleware(['auth', 'verified'])->group(function () {
-    
-    // Dashboard
+
+    // Dashboard with Stats
     Route::get('/dashboard', function () {
-        return view('dashboard');
+        return view('dashboard', [
+            'users' => User::all(),
+            'photoCount' => Gallery::count(),
+        ]);
     })->name('dashboard');
 
     // Profile Management
@@ -41,7 +48,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/gallery', 'store')->name('gallery.store');
         Route::delete('/gallery/{photo}', 'destroy')->name('gallery.destroy');
     });
-
 });
 
+/*
+|--------------------------------------------------------------------------
+| Auth Routes (Login, Register, Logout, etc.)
+|--------------------------------------------------------------------------
+*/
 require __DIR__.'/auth.php';

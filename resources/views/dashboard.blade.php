@@ -8,6 +8,12 @@
     <div class="py-12">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
             
+            <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg border border-gray-100">
+                <div class="p-6 text-gray-900">
+                    {{ __("You're logged in as an administrator.") }}
+                </div>
+            </div>
+
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div class="bg-blue-600 text-white overflow-hidden shadow-sm sm:rounded-lg p-6">
                     <h3 class="text-sm font-semibold uppercase tracking-wider opacity-80">Gallery Overview</h3>
@@ -53,12 +59,6 @@
                             @endforelse
                         </tbody>
                     </table>
-                </div>
-            </div>
-
-            <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg border border-gray-100">
-                <div class="p-6 text-sm text-gray-600">
-                    {{ __("You're logged in as an administrator.") }}
                 </div>
             </div>
 

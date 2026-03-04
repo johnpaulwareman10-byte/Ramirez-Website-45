@@ -42,15 +42,16 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'created_at' => 'datetime',
         ];
     }
 
     /**
-     * Get the gallery photos for the user.
-     * This defines the One-to-Many relationship.
+     * Relationship: A user can have many gallery photos.
      */
     public function photos(): HasMany
     {
+        // Laravel automatically assumes the foreign key is user_id
         return $this->hasMany(Gallery::class);
     }
 }

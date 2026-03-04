@@ -19,7 +19,7 @@ class GalleryController extends Controller
     public function index(Request $request): View
     {
         $photos = Gallery::query()
-            ->with('user') // Prevents N+1 performance issues
+            ->with('user') // Eager load to prevent N+1 queries
             ->when($request->filled('search'), function ($query) use ($request) {
                 $search = $request->get('search');
                 $query->where(function ($q) use ($search) {
@@ -27,6 +27,7 @@ class GalleryController extends Controller
                       ->orWhere('caption', 'LIKE', "%{$search}%");
                 });
             })
+            // Filter for current user's photos
             ->when($request->get('filter') === 'mine' && auth()->check(), function ($query) {
                 $query->where('user_id', auth()->id());
             })
@@ -42,19 +43,22 @@ class GalleryController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        // 1. Validation
         $validated = $request->validate([
             'title'   => 'required|string|max:255',
             'caption' => 'required|string',
             'image'   => 'required|image|mimes:jpeg,png,jpg,gif|max:2048', // 2MB Max
         ]);
 
+        // 2. Handle File Upload
         if ($request->hasFile('image')) {
             // Stores in storage/app/public/gallery
             $path = $request->file('image')->store('gallery', 'public');
             $validated['image_url'] = $path;
         }
 
-        // Create the record via the user relationship
+        // 3. Create the record via the user relationship
+        // Assumes User model has a hasMany relationship named 'photos'
         $request->user()->photos()->create($validated);
 
         return back()->with('success', 'Photo uploaded successfully!');
