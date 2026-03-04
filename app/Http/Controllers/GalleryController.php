@@ -6,75 +6,70 @@ use App\Models\Gallery;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
-use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
 
 class GalleryController extends Controller
 {
-/**
- * Display all photos with search functionality
- */
-public function index(Request $request): View
-{
-    // Start a query on the Gallery model
-    $query = \App\Models\Gallery::query();
+    public function index(Request $request): View
+    {
+        $photos = Gallery::query()
+            ->with('user') // Eager load to prevent N+1 queries
+            ->when($request->filled('search'), function ($query) use ($request) {
+                $search = $request->get('search');
+                $query->where(function ($q) use ($search) {
+                    $q->where('title', 'LIKE', "%{$search}%")
+                      ->orWhere('caption', 'LIKE', "%{$search}%");
+                });
+            })
+            // Filter for current user's photos if they click "My Photos"
+            ->when($request->get('filter') === 'mine' && auth()->check(), function ($query) {
+                $query->where('user_id', auth()->id());
+            })
+            ->latest()
+            ->paginate(12)
+            ->withQueryString(); 
 
-    // Check if a search term was provided in the URL (?search=...)
-    if ($request->filled('search')) {
-        $search = $request->get('search');
-        
-        $query->where(function($q) use ($search) {
-            $q->where('title', 'LIKE', "%{$search}%")
-              ->orWhere('caption', 'LIKE', "%{$search}%");
-        });
+        return view('gallery', compact('photos'));
     }
 
-    // Get the results, sorted by the most recent upload
-    $photos = $query->latest()->get();
+    public function store(Request $request): RedirectResponse
+{
+    // 1. Validation: Ensure it's an image and not too large
+    $validated = $request->validate([
+        'title'   => 'required|string|max:255',
+        'caption' => 'required|string',
+        'image'   => 'required|image|mimes:jpeg,png,jpg|max:2048', // 2MB Max
+    ]);
 
-    return view('gallery', compact('photos'));
+    // 2. Handle File Upload
+    if ($request->hasFile('image')) {
+        // This stores the file in: storage/app/public/gallery/
+        $path = $request->file('image')->store('gallery', 'public');
+        
+        // Save the path to the database
+        $validated['image_url'] = $path;
+    }
+
+    // 3. Associate with User and Save
+    $request->user()->photos()->create($validated);
+
+    return back()->with('success', 'Photo uploaded successfully!');
 }
 
-    /**
-     * Store photo details and handle file upload
-     */
-    public function store(Request $request): RedirectResponse
+    public function destroy(Gallery $gallery): RedirectResponse
     {
-        $request->validate([
-            'title' => 'required|string|max:255',
-            'caption' => 'required|string',
-            'image' => 'required|image|mimes:jpeg,png,jpg,gif|max:2048',
-        ]);
-
-        $imageName = null;
-        if ($request->hasFile('image')) {
-            $image = $request->file('image');
-            $imageName = time() . '.' . $image->getClientOriginalExtension();
-            $image->move(public_path('images'), $imageName);
+        // Authorization check
+        if ($gallery->user_id !== auth()->id()) {
+            abort(403, 'Unauthorized action.');
         }
 
-        Gallery::create([
-            'title' => $request->title,
-            'caption' => $request->caption,
-            'image_url' => $imageName, 
-        ]);
-
-        return back()->with('success', 'Photo uploaded successfully!');
-    }
-
-    /**
-     * Delete a photo and its associated file
-     */
-    public function destroy($id): RedirectResponse
-    {
-        $photo = Gallery::findOrFail($id);
-
-        $imagePath = public_path('images/' . $photo->image_url);
-        if (File::exists($imagePath)) {
-            File::delete($imagePath);
+        // Delete file from storage
+        if ($gallery->image_path) {
+            Storage::disk('public')->delete($gallery->image_path);
         }
 
-        $photo->delete();
+        $gallery->delete();
 
-        return redirect('/gallery')->with('success', 'Photo removed from gallery!');
+        return redirect()->route('gallery.index')->with('success', 'Photo removed!');
     }
 }

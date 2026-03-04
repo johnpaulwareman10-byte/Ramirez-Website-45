@@ -2,14 +2,26 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Gallery extends Model
 {
+    use HasFactory;
+
+    protected $fillable = [
+        'user_id',
+        'title',
+        'caption',
+        'image_url',
+    ];
+
     /**
-     * The attributes that are mass assignable.
-     * * These match the columns created in the migration:
-     * title, image_url, and caption.
+     * Get the user that uploaded the photo.
      */
-   protected $fillable = ['title', 'image_url', 'caption']; 
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 }
