@@ -10,6 +10,15 @@ class Gallery extends Model
 {
     use HasFactory;
 
+    /**
+     * The table associated with the model.
+     * (Optional: Laravel assumes 'galleries' by default)
+     */
+    protected $table = 'galleries';
+
+    /**
+     * The attributes that are mass assignable.
+     */
     protected $fillable = [
         'user_id',
         'title',

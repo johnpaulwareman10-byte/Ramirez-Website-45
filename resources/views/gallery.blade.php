@@ -1,274 +1,91 @@
-@extends('app')
-
-@section('content')
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/luminous-lightbox/2.4.0/luminous-basic.min.css">
-
-<style>
-    /* Custom Styles */
-    .bg-soft-secondary {
-        background-color: #f8f9fa;
-        color: #6c757d;
-    }
-    
-    .gallery-card {
-        transition: all 0.3s ease;
-    }
-    
-    .gallery-card:hover {
-        transform: translateY(-8px);
-        box-shadow: 0 10px 20px rgba(0,0,0,0.1) !important;
-    }
-
-    .luminous img {
-        cursor: zoom-in;
-    }
-
-    /* Position the delete button neatly */
-    .delete-btn-wrapper {
-        opacity: 0.6;
-        transition: opacity 0.2s;
-    }
-    .delete-btn-wrapper:hover {
-        opacity: 1;
-    }
-</style>
-
-<div class="container py-5">
-    {{-- Header Section --}}
-    <div class="row text-center mb-5">
-        <div class="col-md-12">
-            <h1 class="display-4 fw-bold">Our Photo Gallery</h1>
-            <p class="lead text-muted">Welcome to the Ramirez family collection.</p>
-            <hr class="my-4 mx-auto w-25">
-        </div>
-    </div>
-
-    {{-- Success/Error Alerts --}}
-    @if(session('success'))
-        <div class="alert alert-success shadow-sm mb-4 text-center border-0">
-            {{ session('success') }}
-        </div>
-    @endif
-
-    {{-- 1. UPLOAD SECTION --}}
-    @auth
-    <div class="row mb-5 justify-content-center">
-        <div class="col-md-6 text-center">
-            <button class="btn btn-primary mb-3 shadow-sm px-4" type="button" data-bs-toggle="collapse" data-bs-target="#uploadForm">
-                <i class="bi bi-plus-circle me-1"></i> Add New Photo
-            </button>
-
-            <div class="collapse @if($errors->any()) show @endif" id="uploadForm">
-                <div class="card shadow-sm border-0">
-                    <div class="card-body p-4 text-center">
-                        <h5 class="mb-3 fw-bold">Upload to Gallery</h5>
-                        <form action="{{ route('gallery.store') }}" method="POST" enctype="multipart/form-data">
-                            @csrf 
-                            <div class="mb-3 text-start">
-                                <label class="form-label fw-bold">Photo Title</label>
-                                <input type="text" name="title" class="form-control @error('title') is-invalid @enderror" value="{{ old('title') }}" placeholder="Summer at the beach" required>
-                                @error('title') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                            </div>
-                            <div class="mb-3 text-start">
-                                <label class="form-label fw-bold">Select Image</label>
-                                <input type="file" name="image" id="imageInput" class="form-control @error('image') is-invalid @enderror" accept="image/*" required>
-    
-               {{-- Preview Container --}}
-                  <div id="previewContainer" class="mt-3 d-none">
-                  <div class="d-flex justify-content-between align-items-center mb-1">
-                  <p class="small text-muted mb-0">Preview:</p>
-                  <button type="button" id="removeImage" class="btn btn-sm text-danger p-0" style="font-size: 0.75rem;">
-                <i class="bi bi-x-circle"></i> Remove
-                 </button>
-            </div>
-        <img id="imagePreview" src="#" alt="Preview" class="img-thumbnail shadow-sm" style="max-height: 200px; width: auto; display: block;">
-      </div>
-    
-       <small class="text-muted d-block mt-1">Max size: 2MB</small>
-      @error('image') <div class="invalid-feedback">{{ $message }}</div> @enderror
-     </div>
-                         </form>
-                    </div>
+<x-app-layout>
+    <x-slot name="header">
+        <div class="flex flex-col md:flex-row justify-between items-center gap-4">
+            <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+                {{ __('Community Gallery') }}
+            </h2>
+            
+            <form action="{{ route('gallery.index') }}" method="GET" class="w-full md:w-1/3">
+                <div class="relative">
+                    <input type="text" name="search" value="{{ request('search') }}" 
+                        placeholder="Search photos..." 
+                        class="w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm">
+                    <button type="submit" class="absolute right-2 top-2 text-gray-400 hover:text-gray-600">
+                        <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    </button>
                 </div>
-            </div>
-        </div>
-    </div>
-
-    {{-- 2. FILTER SECTION --}}
-    <div class="row mb-4">
-        <div class="col-md-12 text-center">
-            <div class="btn-group shadow-sm" role="group">
-                <a href="{{ route('gallery.index') }}" 
-                   class="btn {{ !request('filter') ? 'btn-primary' : 'btn-outline-primary' }}">
-                    All Family Photos
-                </a>
-                <a href="{{ route('gallery.index', ['filter' => 'mine']) }}" 
-                   class="btn {{ request('filter') === 'mine' ? 'btn-primary' : 'btn-outline-primary' }}">
-                    My Photos
-                </a>
-            </div>
-        </div>
-    </div>
-    @endauth
-
-    {{-- 3. SEARCH SECTION --}}
-    <div class="row mb-4">
-        <div class="col-md-6 offset-md-3">
-            <form action="{{ route('gallery.index') }}" method="GET" class="d-flex gap-2">
-                @if(request('filter'))
-                    <input type="hidden" name="filter" value="{{ request('filter') }}">
-                @endif
-                <input type="text" name="search" class="form-control shadow-sm" placeholder="Search photos..." value="{{ request('search') }}">
-                <button type="submit" class="btn btn-outline-secondary shadow-sm">Search</button>
             </form>
         </div>
-    </div>
+    </x-slot>
 
-    {{-- 4. PHOTO GRID SECTION --}}
-<div class="row g-4">
-    @forelse($photos as $photo)
-        <div class="col-md-4">
-            <div class="card gallery-card h-100 shadow-sm border-0">
-                {{-- The Photo --}}
-                <a href="{{ asset('storage/' . $photo->image_path) }}" class="luminous">
-                    <img src="{{ asset('storage/' . $photo->image_path) }}" class="card-img-top" alt="{{ $photo->title }}" style="height: 250px; object-fit: cover;">
-                </a>
+    <div class="py-12">
+        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+            
+            @auth
+            <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-6 mb-8 border border-gray-200">
+                <h3 class="text-lg font-bold mb-4">Upload New Photo</h3>
+                <form action="{{ route('gallery.store') }}" method="POST" enctype="multipart/form-data" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                    @csrf
+                    <div>
+                        <x-input-label for="title" :value="__('Title')" />
+                        <x-text-input id="title" name="title" type="text" class="mt-1 block w-full" required />
+                    </div>
+                    <div>
+                        <x-input-label for="caption" :value="__('Caption')" />
+                        <x-text-input id="caption" name="caption" type="text" class="mt-1 block w-full" required />
+                    </div>
+                    <div>
+                        <x-input-label for="image" :value="__('Select Image')" />
+                        <input id="image" name="image" type="file" class="mt-1 block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100" required />
+                    </div>
+                    <div class="md:col-span-3">
+                        <x-primary-button>{{ __('Post to Gallery') }}</x-primary-button>
+                    </div>
+                </form>
+            </div>
+            @endauth
 
-                <div class="card-body">
-                    <h5 class="card-title fw-bold text-dark">{{ $photo->title }}</h5>
-                    <p class="card-text text-muted small">{{ $photo->caption }}</p>
-                </div>
-
-                {{-- CARD FOOTER --}}
-                <div class="card-footer bg-light border-0 pt-3 pb-3">
-                    <div class="d-flex align-items-center">
-                        <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center me-2 shadow-sm" 
-                             style="width: 35px; height: 35px; font-size: 0.8rem; font-weight: bold; flex-shrink: 0;">
-                            {{ strtoupper(substr($photo->user->name ?? 'F', 0, 1)) }}
-                        </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+                @forelse($photos as $photo)
+                    <div class="bg-white overflow-hidden shadow-lg rounded-xl transition-transform hover:scale-[1.02]">
+                        <img src="{{ asset('storage/' . $photo->image_url) }}" alt="{{ $photo->title }}" class="w-full h-64 object-cover">
                         
-                        <div class="flex-grow-1 min-width-0">
-                            <h6 class="mb-0 small fw-bold text-dark text-truncate">
-                                {{ $photo->user->name ?? 'Family Member' }}
-                            </h6>
-                            <div class="d-flex align-items-center">
-                                <span class="badge bg-soft-secondary border fw-normal" style="font-size: 0.65rem;">
-                                    Member since {{ $photo->user->created_at->format('Y') }}
-                                </span>
+                        <div class="p-4">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <h4 class="font-bold text-lg text-gray-900">{{ $photo->title }}</h4>
+                                    <p class="text-sm text-gray-600">{{ $photo->caption }}</p>
+                                </div>
+                                
+                                @auth
+                                    @if($photo->user_id === auth()->id())
+                                        <form action="{{ route('gallery.destroy', $photo) }}" method="POST" onsubmit="return confirm('Delete this photo?');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="text-red-500 hover:text-red-700">
+                                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                            </button>
+                                        </form>
+                                    @endif
+                                @endauth
+                            </div>
+                            
+                            <div class="mt-4 pt-4 border-t border-gray-100 flex justify-between items-center text-xs text-gray-500">
+                                <span>Uploaded by <strong>{{ $photo->user->name }}</strong></span>
+                                <span>{{ $photo->created_at->diffForHumans() }}</span>
                             </div>
                         </div>
-                        
-                        <div class="text-end ps-2">
-                            <small class="text-muted d-block mb-1" style="font-size: 0.7rem; white-space: nowrap;">
-                                {{ $photo->created_at->diffForHumans() }}
-                            </small>
-                            
-                            @if(auth()->id() === $photo->user_id)
-                                <div class="delete-btn-wrapper">
-                                    <form action="{{ route('gallery.store') }}" method="POST" enctype="multipart/form-data">
-                                    @csrf 
-    
-                              {{-- Photo Title --}}
-                             <div class="mb-3 text-start">
-                         <label class="form-label fw-bold">Photo Title</label>
-                     <input type="text" name="title" class="form-control @error('title') is-invalid @enderror" 
-                     value="{{ old('title') }}" placeholder="e.g., Summer at the beach" required>
-                  @error('title') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                 </div>
-
-               {{-- Caption --}}
-            <div class="mb-3 text-start">
-           <label class="form-label fw-bold">Caption</label>
-           <textarea name="caption" class="form-control @error('caption') is-invalid @enderror" 
-         rows="3" placeholder="Describe this memory..." required>{{ old('caption') }}
-        </textarea>
-          @error('caption') <div class="invalid-feedback">{{ $message }}
-          </div> 
-          @enderror
-    </div>
-
-    {{-- Image Selection + Preview --}}
-    <div class="mb-3 text-start">
-        <label class="form-label fw-bold">Select Image</label>
-        <input type="file" name="image" id="imageInput" class="form-control @error('image') is-invalid @enderror" 
-               accept="image/*" required>
-        
-        <div id="previewContainer" class="mt-3 d-none">
-            <div class="d-flex justify-content-between align-items-center mb-1">
-                <p class="small text-muted mb-0">Preview:</p>
-                <button type="button" id="removeImage" class="btn btn-sm text-danger p-0" style="font-size: 0.75rem;">
-                    <i class="bi bi-x-circle"></i> Remove
-                </button>
-            </div>
-            <img id="imagePreview" src="#" alt="Preview" class="img-thumbnail shadow-sm" style="max-height: 200px; width: auto;">
-        </div>
-        
-        <small class="text-muted d-block mt-1">Max size: 2MB</small>
-        @error('image') <div class="invalid-feedback">{{ $message }}</div> @enderror
-    </div>
-
-    {{-- Submit Button --}}
-    <div class="d-grid mt-4">
-        <button type="submit" class="btn btn-success shadow-sm">
-            <i class="bi bi-cloud-arrow-up me-1"></i> Upload to Gallery
-        </button>
-    </div>
-                                    </form>
-                                </div>
-                            @endif
-                        </div>
                     </div>
-                </div>
+                @empty
+                    <div class="col-span-full text-center py-12">
+                        <p class="text-gray-500 text-lg">No photos found in the gallery.</p>
+                    </div>
+                @endforelse
+            </div>
+
+            <div class="mt-8">
+                {{ $photos->links() }}
             </div>
         </div>
-    @empty
-        {{-- EMPTY STATE --}}
-        <div class="col-12 text-center py-5">
-            <i class="bi bi-camera text-muted opacity-25" style="font-size: 4rem;"></i>
-            <p class="text-muted mt-3">
-                @if(request('filter') === 'mine')
-                    You haven't shared any memories yet.
-                @elseif(request('search'))
-                    No memories match your search "{{ request('search') }}".
-                    <br>
-                    <a href="{{ route('gallery.index') }}" class="small text-decoration-none mt-2 d-inline-block">Clear search and view all</a>
-                @else
-                    No memories found. Time to add some!
-                @endif
-            </p>
-        </div>
-    @endforelse
-</div> 
-
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    const imageInput = document.getElementById('imageInput');
-    const previewContainer = document.getElementById('previewContainer');
-    const imagePreview = document.getElementById('imagePreview');
-    const removeBtn = document.getElementById('removeImage');
-
-    imageInput.addEventListener('change', function() {
-        const file = this.files[0];
-
-        if (file) {
-            const reader = new FileReader();
-
-            reader.onload = function(e) {
-                // Set the image source to the file data
-                imagePreview.setAttribute('src', e.target.result);
-                // Unhide the container
-                previewContainer.classList.remove('d-none');
-            }
-
-            reader.readAsDataURL(file);
-        }
-    });
-
-    // Clear the selection if "Remove" is clicked
-    removeBtn.addEventListener('click', function() {
-        imageInput.value = '';
-        previewContainer.classList.add('d-none');
-        imagePreview.setAttribute('src', '#');
-    });
-});
-</script>
+    </div>
+</x-app-layout>
