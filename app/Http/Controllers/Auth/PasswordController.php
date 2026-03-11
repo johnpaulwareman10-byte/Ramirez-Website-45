@@ -24,6 +24,9 @@ class PasswordController extends Controller
             'password' => Hash::make($validated['password']),
         ]);
 
+        // Security Enhancement: Invalidate other sessions
+        Auth::logoutOtherDevices($request->password);
+
         return back()->with('status', 'password-updated');
     }
 }

@@ -5,19 +5,23 @@
                 {{ __('Family Photo Gallery') }}
             </h2>
             
-            <form action="{{ route('gallery.index') }}" method="GET" class="w-full md:w-1/3">
-                <div class="relative">
-                    @if(request('filter'))
-                        <input type="hidden" name="filter" value="{{ request('filter') }}">
-                    @endif
-                    <input type="text" name="search" value="{{ request('search') }}" 
-                        placeholder="Search memories..." 
-                        class="w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
-                    <button type="submit" class="absolute right-2 top-2 text-gray-400 hover:text-gray-600">
-                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                    </button>
-                </div>
-            </form>
+            <form action="{{ route('gallery.index') }}" method="GET" class="w-full md:w-2/3 grid grid-cols-1 md:grid-cols-3 gap-2">
+    
+    @if(request('filter'))
+        <input type="hidden" name="filter" value="{{ request('filter') }}">
+    @endif
+
+    <input type="text" name="search" value="{{ request('search') }}" 
+           placeholder="Search titles..." 
+           class="w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
+
+    <input type="date" name="created_at" value="{{ request('created_at') }}"
+           class="w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
+
+    <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-md text-sm transition">
+        Filter Results
+    </button>
+</form>
         </div>
     </x-slot>
 
@@ -43,8 +47,8 @@
                             <x-input-error :messages="$errors->get('title')" class="mt-2" />
                         </div>
                         <div>
-                            <x-input-label for="image" :value="__('Select Image (Max 2MB)')" />
-                            <input id="imageInput" name="image" type="file" accept="image/*" class="mt-1 block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100" required />
+                            <x-input-label for="image" :value="__('Select Image (Max 2MB) - optional')" />
+                            <input id="imageInput" name="image" type="file" accept="image/*" class="mt-1 block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100" />
                             <x-input-error :messages="$errors->get('image')" class="mt-2" />
                         </div>
                     </div>
@@ -85,10 +89,16 @@
                 @forelse($photos as $photo)
                     <div class="bg-white overflow-hidden shadow-lg rounded-xl flex flex-col border border-gray-100 group">
                         <div class="relative overflow-hidden">
+                        @if($photo->image_url)
                             <a href="{{ asset('storage/' . $photo->image_url) }}" class="luminous">
                                 <img src="{{ asset('storage/' . $photo->image_url) }}" alt="{{ $photo->title }}" class="w-full h-64 object-cover transition-transform duration-300 group-hover:scale-105">
                             </a>
-                        </div>
+                        @else
+                            <div class="w-full h-64 bg-gray-100 flex items-center justify-center text-gray-400">
+                                <span>No image</span>
+                            </div>
+                        @endif
+                    </div>
 
                         <div class="p-5 flex-grow">
                             <div class="flex justify-between items-start mb-2">

@@ -47,11 +47,18 @@ class User extends Authenticatable
     }
 
     /**
-     * Relationship: A user can have many gallery photos.
+     * Relationship: A user can have many galleries.
+     */
+    public function galleries(): HasMany
+    {
+        return $this->hasMany(Gallery::class);
+    }
+
+    /**
+     * Relationship: A user can have many photos (alias for galleries for backward compatibility).
      */
     public function photos(): HasMany
     {
-        // Laravel automatically assumes the foreign key is user_id
-        return $this->hasMany(Gallery::class);
+        return $this->galleries();
     }
 }

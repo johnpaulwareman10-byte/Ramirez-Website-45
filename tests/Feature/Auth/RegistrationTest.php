@@ -14,6 +14,8 @@ class RegistrationTest extends TestCase
         $response = $this->get('/register');
 
         $response->assertStatus(200);
+        $response->assertSee('Create your account');
+        $response->assertSee('Join other family members');
     }
 
     public function test_new_users_can_register(): void
@@ -27,5 +29,9 @@ class RegistrationTest extends TestCase
 
         $this->assertAuthenticated();
         $response->assertRedirect(route('dashboard', absolute: false));
+
+        // dashboard greeting should contain user name
+        $dashboard = $this->get(route('dashboard', absolute: false));
+        $dashboard->assertSee('Hello Test User');
     }
 }

@@ -24,6 +24,11 @@ class ConfirmablePasswordController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        // Validate that the password field is present before checking
+        $request->validate([
+            'password' => ['required', 'string'],
+        ]);
+
         if (! Auth::guard('web')->validate([
             'email' => $request->user()->email,
             'password' => $request->password,
@@ -33,7 +38,8 @@ class ConfirmablePasswordController extends Controller
             ]);
         }
 
-        $request->session()->put('auth.password_confirmed_at', time());
+        // Store the confirmation timestamp
+        $request->session()->put('auth.password_confirmed_at', now()->timestamp);
 
         return redirect()->intended(route('dashboard', absolute: false));
     }

@@ -13,9 +13,17 @@ return new class extends Migration
     {
         Schema::create('galleries', function (Blueprint $table) {
             $table->id();
-            $table->string('title');        // Added as requested
-            $table->text('caption');      // Required for your form
-            $table->string('image_url');    // Required for your controller logic
+            // Use constrained() to enforce referential integrity
+            // cascadeOnDelete() ensures galleries disappear if the user is deleted
+            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+            
+            // Indexing 'title' makes searching/sorting much faster as your DB grows
+            $table->string('title')->index();
+            $table->text('description')->nullable();
+            
+            // Adding a 'slug' is a great practice for SEO-friendly URLs
+            $table->string('slug')->unique();
+            
             $table->timestamps();
         });
     }

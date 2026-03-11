@@ -1,5 +1,9 @@
 <x-guest-layout>
-    <form method="POST" action="{{ route('register') }}">
+    <!-- custom heading -->
+    <h2 class="text-center text-2xl font-bold mb-4">Create your account</h2>
+    <p class="text-center text-sm text-gray-600 mb-6">Join other family members and start sharing memories!</p>
+
+    <form method="POST" action="{{ route('register') }}" class="registration-form-center">
         @csrf
 
         <!-- Name -->

@@ -1,4 +1,7 @@
 <x-guest-layout>
+    <!-- custom heading -->
+    <h2 class="text-center text-2xl font-bold mb-4">Welcome back to the Family Photo Gallery</h2>
+
     <!-- Session Status -->
     <x-auth-session-status class="mb-4" :status="session('status')" />
 

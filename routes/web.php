@@ -2,9 +2,12 @@
 
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\GalleryController;
+use App\Http\Controllers\PhotoController; // Added this
 use App\Models\User;
 use App\Models\Gallery;
 use Illuminate\Support\Facades\Route;
+
+Route::post('/galleries', [GalleryController::class, 'store'])->name('galleries.store');
 
 /*
 |--------------------------------------------------------------------------
@@ -16,9 +19,12 @@ Route::get('/', function () {
     return view('welcome');
 })->name('home');
 
-// Gallery Index remains public so family can view without logging in
+// Gallery Index remains public
 Route::get('/gallery', [GalleryController::class, 'index'])->name('gallery.index');
 
+// Photo routes - index is public
+Route::get('/photos', [PhotoController::class, 'index'])->name('photos.index');
+Route::get('/photos/{photo}', [PhotoController::class, 'show'])->name('photos.show');
 
 /*
 |--------------------------------------------------------------------------
@@ -46,7 +52,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Gallery Actions (Create/Delete)
     Route::controller(GalleryController::class)->group(function () {
         Route::post('/gallery', 'store')->name('gallery.store');
-        Route::delete('/gallery/{photo}', 'destroy')->name('gallery.destroy');
+        Route::delete('/gallery/{gallery}', 'destroy')->name('gallery.destroy');
+    });
+
+    // Photo Actions (Create/Edit/Update/Delete)
+    Route::controller(PhotoController::class)->group(function () {
+        Route::get('/photos/create', 'create')->name('photos.create');
+        Route::post('/photos', 'store')->name('photos.store');
+        Route::get('/photos/{photo}/edit', 'edit')->name('photos.edit');
+        Route::patch('/photos/{photo}', 'update')->name('photos.update');
+        Route::delete('/photos/{photo}', 'destroy')->name('photos.destroy');
     });
 });
 

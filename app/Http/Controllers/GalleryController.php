@@ -3,15 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\Gallery;
+use App\Http\Requests\StoreGalleryRequest; // This is the correct import for your store method
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests; // This is the correct import for the trait
 
 class GalleryController extends Controller
 {
-    use AuthorizesRequests;
+    use AuthorizesRequests; // Add this trait
 
     /**
      * Display a listing of the gallery photos.
@@ -19,18 +19,8 @@ class GalleryController extends Controller
     public function index(Request $request): View
     {
         $photos = Gallery::query()
-            ->with('user') // Eager load to prevent N+1 queries
-            ->when($request->filled('search'), function ($query) use ($request) {
-                $search = $request->get('search');
-                $query->where(function ($q) use ($search) {
-                    $q->where('title', 'LIKE', "%{$search}%")
-                      ->orWhere('caption', 'LIKE', "%{$search}%");
-                });
-            })
-            // Filter for current user's photos
-            ->when($request->get('filter') === 'mine' && auth()->check(), function ($query) {
-                $query->where('user_id', auth()->id());
-            })
+            ->with('user')
+            ->filter($request->only(['search', 'filter']))
             ->latest()
             ->paginate(12)
             ->withQueryString();
@@ -39,49 +29,24 @@ class GalleryController extends Controller
     }
 
     /**
-     * Store a newly created photo in storage.
+     * Store a newly created photo.
      */
-    public function store(Request $request): RedirectResponse
+    public function store(StoreGalleryRequest $request): RedirectResponse
     {
-        // 1. Validation
-        $validated = $request->validate([
-            'title'   => 'required|string|max:255',
-            'caption' => 'required|string',
-            'image'   => 'required|image|mimes:jpeg,png,jpg,gif|max:2048', // 2MB Max
-        ]);
-
-        // 2. Handle File Upload
-        if ($request->hasFile('image')) {
-            // Stores in storage/app/public/gallery
-            $path = $request->file('image')->store('gallery', 'public');
-            $validated['image_url'] = $path;
-        }
-
-        // 3. Create the record via the user relationship
-        // Assumes User model has a hasMany relationship named 'photos'
-        $request->user()->photos()->create($validated);
+        $request->user()->galleries()->create($request->validatedDataWithImage());
 
         return back()->with('success', 'Photo uploaded successfully!');
     }
 
     /**
-     * Remove the specified photo from storage.
+     * Remove the photo.
      */
     public function destroy(Gallery $gallery): RedirectResponse
     {
-        // 1. Authorization: Only the owner can delete
-        if ($gallery->user_id !== auth()->id()) {
-            abort(403, 'Unauthorized action.');
-        }
+        $this->authorize('delete', $gallery);
 
-        // 2. Delete the physical file from storage
-        if ($gallery->image_url && Storage::disk('public')->exists($gallery->image_url)) {
-            Storage::disk('public')->delete($gallery->image_url);
-        }
-
-        // 3. Delete record from database
         $gallery->delete();
 
-        return redirect()->route('gallery.index')->with('success', 'Photo removed from gallery!');
+        return redirect()->route('gallery.index')->with('success', 'Photo removed!');
     }
 }
